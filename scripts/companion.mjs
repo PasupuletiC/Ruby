@@ -13,13 +13,17 @@ if (token.length < 32) throw new Error("Set RUBY_COMPANION_TOKEN to the same ran
 const local = `http://127.0.0.1:${Number(process.env.RUBY_LOCAL_PORT || 3000)}/api/companion`;
 const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 console.log("Ruby PC companion started. Keep the local Ruby server running. Press Ctrl+C to stop PC access.");
-let unavailable = false;
+let unavailable = false, connected = false;
 while (true) {
   try {
     const response = await fetch(new URL("/__ruby_companion/poll", cloud), { headers, signal: AbortSignal.timeout(10000), redirect: "error" });
     if (!response.ok) throw new Error("Cloud connection refused");
     const { job } = await response.json();
-    if (unavailable) { console.log("Cloud connection restored."); unavailable = false; }
+    if (!connected || unavailable) {
+      console.log("Connected to cloud Ruby. PC commands are enabled.");
+      connected = true;
+      unavailable = false;
+    }
     if (job) {
       let output = { result: { error: "PC tool not allowed" }, verified: false };
       if (desktopTools.has(job.name) && !job.ctx?.mission) {

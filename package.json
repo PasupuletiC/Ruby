@@ -13,6 +13,7 @@
     "start": "next start -H 127.0.0.1",
     "start:cloud": "node server-cloud.mjs",
     "companion": "node scripts/companion.mjs",
+    "connect:pc": "node scripts/connect-pc.mjs",
     "test:cloud": "node --test scripts/cloud.test.mjs",
     "phone": "node server-phone.mjs"
   },

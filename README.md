@@ -43,6 +43,16 @@ may prevent those checks here.
 
 ## Connect this PC to cloud Ruby
 
+On Windows, run `npm run connect:pc` for guided setup. It saves a unique token in
+the ignored `.env.local`, copies it to the clipboard for the Render environment
+settings, and waits for you to save/deploy that setting. After you press Enter,
+it starts a dedicated local Ruby server on loopback port 3456 and the outbound
+companion. Keep the terminal open; Ctrl+C disconnects this PC. Local background
+jobs are disabled in this companion session. An existing token is reused.
+Your cloud login password and the companion token are different secrets.
+
+Manual setup:
+
 1. On this PC, add the cloud `RUBY_PUBLIC_URL` and the same
    `RUBY_COMPANION_TOKEN` to `.env.local`. Keep `RUBY_CLOUD` unset here.
 2. Build the updated local app, then run `npm run start`. It listens only on
