@@ -9,8 +9,6 @@ services:
       # Free services sleep; background reminders are disabled until adapted.
       - key: RUBY_BACKGROUND
         value: "off"
-      - key: RUBY_PUBLIC_URL
-        sync: false
       - key: RUBY_CLOUD_PASSWORD
         generateValue: true
       - key: RUBY_COMPANION_TOKEN

@@ -11,7 +11,7 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 nextEnv.loadEnvConfig(dir);
 const password = process.env.RUBY_CLOUD_PASSWORD || "";
 if (password.length < 20) throw new Error("Set RUBY_CLOUD_PASSWORD to a unique password of at least 20 characters.");
-const origin = new URL(process.env.RUBY_PUBLIC_URL || "http://invalid");
+const origin = new URL(process.env.RUBY_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "http://invalid");
 if (origin.protocol !== "https:" || origin.pathname !== "/" || origin.username || origin.password || origin.search || origin.hash)
   throw new Error("Set RUBY_PUBLIC_URL to the site's HTTPS origin (no path).");
 const companion = process.env.RUBY_COMPANION_TOKEN || "";

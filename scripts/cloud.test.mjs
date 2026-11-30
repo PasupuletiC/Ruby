@@ -15,7 +15,7 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 test("cloud authentication and at-most-once PC relay", { timeout: 90000 }, async (t) => {
   const server = spawn(process.execPath, ["server-cloud.mjs"], {
     cwd: process.cwd(), windowsHide: true,
-    env: { ...process.env, PORT: String(port), RUBY_CLOUD_PASSWORD: password, RUBY_PUBLIC_URL: origin, RUBY_COMPANION_TOKEN: token, RUBY_INTERNAL_TOKEN: internal, RUBY_BACKGROUND: "off", NODE_ENV: "production" },
+    env: { ...process.env, PORT: String(port), RUBY_CLOUD_PASSWORD: password, RUBY_PUBLIC_URL: "", RENDER_EXTERNAL_URL: origin, RUBY_COMPANION_TOKEN: token, RUBY_INTERNAL_TOKEN: internal, RUBY_BACKGROUND: "off", NODE_ENV: "production" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let diagnostics = "";

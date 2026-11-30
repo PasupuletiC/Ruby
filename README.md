@@ -20,7 +20,8 @@ Use the Dockerfile from this directory. Do not deploy as a static site: the app
 requires a Node server. Its existing background features require a continuously
 running process and durable storage; a request-only function cannot run them as-is.
 
-Set `RUBY_PUBLIC_URL` to the actual HTTPS origin, `GROQ_API_KEY`, your home
+On Render, the server uses the automatically assigned `RENDER_EXTERNAL_URL`.
+Set `RUBY_PUBLIC_URL` only for a custom domain or another host. Set `GROQ_API_KEY`, your home
 `RUBY_CITY`, and the environment variables in `.env.cloud.example`. The blueprint
 generates separate random login and companion secrets. Find the cloud password
 in the host's secret environment settings; never put either secret in a chat or
