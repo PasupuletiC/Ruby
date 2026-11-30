@@ -1,11 +1,11 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    // runs instrumentation.ts at start-up: the scheduler (reminders, timers, alerts) and Telegram
-    instrumentationHook: true,
-    // the MCP client starts other programs; keep it out of the bundler
-    serverComponentsExternalPackages: ["@modelcontextprotocol/sdk"],
-  },
+  outputFileTracingRoot: path.dirname(fileURLToPath(import.meta.url)),
+  // Instrumentation is stable in Next 15. MCP starts programs; keep it external.
+  serverExternalPackages: ["@modelcontextprotocol/sdk"],
 };
 
 export default nextConfig;

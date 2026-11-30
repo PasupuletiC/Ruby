@@ -35,8 +35,8 @@ certificates and conversations) and the local `mcp.json`. Cloud memory starts
 empty. Back up durable cloud storage once configured. Migrate selected personal data only
 deliberately; do not copy local certificate keys to the cloud.
 
-The installed Next.js 14 release is outside current support. Upgrade to a
-supported patched release and rerun the build and dependency audit before
+The app uses Next.js 15, with PostCSS overridden to its patched 8.5.23 release.
+Keep dependencies current and rerun the build and dependency audit before
 publishing for production. See https://nextjs.org/support-policy. Docker build
 and the dependency audit also need to pass on the host; restricted local access
 may prevent those checks here.
