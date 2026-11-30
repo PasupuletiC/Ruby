@@ -11,7 +11,8 @@
 // thinking (an accent scan band), speaking (voice waves run out along the lines).
 // Voice level comes from lib/voiceEnergy.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { RubyVisualFallback } from "./RubyVisualBoundary";
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -305,6 +306,7 @@ const MOODS = {
 };
 
 export default function RubyBust3D({ state = "idle", mood = "calm" }) {
+  const [unavailable, setUnavailable] = useState(false);
   const moodRef = useRef(mood);
   moodRef.current = mood;
   const mount = useRef(null);
@@ -313,7 +315,13 @@ export default function RubyBust3D({ state = "idle", mood = "calm" }) {
 
   useEffect(() => {
     const el = mount.current;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      setUnavailable(true);
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setClearColor(0x000000, 0);
     el.appendChild(renderer.domElement);
@@ -450,5 +458,5 @@ export default function RubyBust3D({ state = "idle", mood = "calm" }) {
     };
   }, []);
 
-  return <div ref={mount} role="img" aria-label={`Ruby, ${state}`} style={{ width: "100%", height: "100%" }} />;
+  return unavailable ? <RubyVisualFallback /> : <div ref={mount} role="img" aria-label={`Ruby, ${state}`} style={{ width: "100%", height: "100%" }} />;
 }

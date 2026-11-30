@@ -46,6 +46,9 @@ test("cloud authentication and at-most-once PC relay", { timeout: 90000 }, async
   assert.match(setCookie, /Secure; HttpOnly; SameSite=Lax/);
   const cookie = setCookie.split(";")[0];
   assert.equal((await fetch(`${base}/api/history`, { headers: { Cookie: cookie } })).status, 200);
+  const manifest = await fetch(`${base}/manifest.webmanifest`, { headers: { Cookie: cookie } });
+  assert.equal(manifest.status, 200);
+  assert.equal((await manifest.json()).name, "Ruby");
   assert.equal((await fetch(`${base}/api/companion`, { method: "POST", headers: { Cookie: cookie, Origin: origin, ...bearer }, body: "{}" })).status, 401, "Cloud cannot execute local companion endpoint");
   assert.equal((await fetch(`${base}/api/history`, { headers: { Cookie: `${cookie}x` } })).status, 401);
   assert.equal((await fetch(`${base}/api/face`, { method: "DELETE", headers: { Cookie: cookie, Origin: "https://attacker.invalid" } })).status, 403);

@@ -4,7 +4,6 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "RUBY",
   description: "Ruby, a personal voice assistant.",
-  manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
   appleWebApp: { capable: true, title: "Ruby", statusBarStyle: "black-translucent" },
 };
@@ -15,6 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <head>
+        <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link

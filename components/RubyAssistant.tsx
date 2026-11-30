@@ -13,6 +13,7 @@ import { setVoiceEnergy } from "@/lib/voiceEnergy";
 import { enterMira } from "@/lib/miraStage";
 import { playTTS, stopTTS, outputLevel, recordSpeech, cancelRecording, Wake, watchBargeIn, audioCtx, SpeakQueue, scriptLang, speakBrowser } from "@/lib/voiceClient";
 import RubyCamera, { type CameraHandle, type Gesture } from "./RubyCamera";
+import RubyVisualBoundary from "./RubyVisualBoundary";
 
 const MiraHud = dynamic(() => import("./MiraHud"), { ssr: false });
 const RubyBust3D = dynamic(() => import("./RubyBust3D"), { ssr: false });
@@ -427,6 +428,7 @@ export default function RubyAssistant() {
 
   return (
     <>
+      <RubyVisualBoundary key={view}>
       {view === "hud" ? (
         <MiraHud state={state} onTap={listen} />
       ) : (
@@ -438,6 +440,7 @@ export default function RubyAssistant() {
           <div className="ruby-status">STATUS: {state === "thinking" ? "PROCESSING" : state.toUpperCase()}{wakeOn && state === "idle" ? " · SAY “HEY RUBY”" : ""}</div>
         </>
       )}
+      </RubyVisualBoundary>
 
       <button type="button" className="dial-pill ruby-view-pill" onClick={toggleView}>
         {view === "figure" ? "Show HUD" : "Show Ruby"}
