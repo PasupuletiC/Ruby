@@ -111,6 +111,18 @@ test("cloud authentication and at-most-once PC relay", { timeout: 90000 }, async
   const events = (await chatResponse.text()).trim().split("\n").map((line) => JSON.parse(line));
   assert.equal(events.at(-1).reply, "Opened Google Chrome on your PC.");
   assert.equal((await pcStatus()).lastCommand.verified, true);
+  // Opening a mail website must not ask for inbox credentials or call a provider.
+  const emailChat = fetch(`${base}/api/chat`, { method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify({ text: "open my email", stream: false }) });
+  let emailJob;
+  for (let n = 0; n < 60; n++) {
+    emailJob = (await (await fetch(`${base}/__ruby_companion/poll`, { headers: bearer })).json()).job;
+    if (emailJob) break;
+    await delay(100);
+  }
+  assert.equal(emailJob?.name, "open_website");
+  assert.equal(emailJob.input.url, "https://mail.google.com/");
+  assert.equal((await fetch(`${base}/__ruby_companion/result`, { method: "POST", headers: { ...bearer, "Content-Type": "application/json" }, body: JSON.stringify({ id: emailJob.id, output: { result: { opened: emailJob.input.url }, verified: true } }) })).status, 200);
+  assert.equal((await (await emailChat).json()).reply, "Opened Gmail on your PC.");
   for (let n = 0; n < 10; n++) await fetch(`${base}/__ruby_login`, { method: "POST", headers: { Origin: origin }, body: new URLSearchParams({ password: "wrong" }) });
   assert.equal((await fetch(`${base}/__ruby_login`, { method: "POST", headers: { Origin: origin }, body: new URLSearchParams({ password }) })).status, 429);
 });
