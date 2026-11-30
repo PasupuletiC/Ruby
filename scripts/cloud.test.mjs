@@ -2,6 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const port = 14379;
 const base = `http://127.0.0.1:${port}`;
@@ -13,9 +17,16 @@ const bearer = { Authorization: `Bearer ${token}` };
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 test("cloud authentication and at-most-once PC relay", { timeout: 90000 }, async (t) => {
-  const server = spawn(process.execPath, ["server-cloud.mjs"], {
-    cwd: process.cwd(), windowsHide: true,
-    env: { ...process.env, PORT: String(port), RUBY_CLOUD_PASSWORD: password, RUBY_PUBLIC_URL: "", RENDER_EXTERNAL_URL: origin, RUBY_COMPANION_TOKEN: token, RUBY_INTERNAL_TOKEN: internal, RUBY_BACKGROUND: "off", NODE_ENV: "production" },
+  const testDir = fs.mkdtempSync(path.join(os.tmpdir(), "ruby-relay-test-"));
+  const cleanTestDirectory = () => {
+    const absolute = path.resolve(testDir);
+    if (!absolute.startsWith(path.resolve(os.tmpdir()) + path.sep) || !path.basename(absolute).startsWith("ruby-relay-test-")) throw new Error("Unexpected test cleanup path");
+    fs.rmSync(absolute, { recursive: true, force: true });
+  };
+  const noKeys = Object.fromEntries(["GROQ_API_KEY", ...Array.from({ length: 8 }, (_, i) => `GROQ_API_KEY_${i + 1}`)].map((name) => [name, ""]));
+  const server = spawn(process.execPath, [fileURLToPath(new URL("../server-cloud.mjs", import.meta.url))], {
+    cwd: testDir, windowsHide: true,
+    env: { ...process.env, ...noKeys, OLLAMA_URL: "http://127.0.0.1:9", PORT: String(port), RUBY_CLOUD_PASSWORD: password, RUBY_PUBLIC_URL: "", RENDER_EXTERNAL_URL: origin, RUBY_COMPANION_TOKEN: token, RUBY_INTERNAL_TOKEN: internal, RUBY_BACKGROUND: "off", NODE_ENV: "production" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let diagnostics = "";
@@ -24,6 +35,7 @@ test("cloud authentication and at-most-once PC relay", { timeout: 90000 }, async
   t.after(async () => {
     const exited = new Promise((resolve) => server.once("exit", resolve));
     if (server.exitCode === null) { server.kill(); await exited; }
+    cleanTestDirectory();
   });
   let ready = false;
   for (let n = 0; n < 120; n++) {
@@ -34,6 +46,7 @@ test("cloud authentication and at-most-once PC relay", { timeout: 90000 }, async
   }
   assert.ok(ready, "Production server starts");
   assert.equal((await fetch(`${base}/api/history`)).status, 401);
+  assert.equal((await fetch(`${base}/api/pc-status`)).status, 401);
   assert.equal((await fetch(`${base}/api/history`, { headers: { "x-middleware-subrequest": "middleware:middleware:middleware:middleware:middleware" } })).status, 401);
   assert.match(await (await fetch(`${base}/_next/private.js`)).text(), /Sign in/);
   assert.equal((await fetch(`${base}/api/history`, { headers: bearer })).status, 401, "Companion secret cannot access personal APIs");
@@ -45,6 +58,8 @@ test("cloud authentication and at-most-once PC relay", { timeout: 90000 }, async
   const setCookie = signedIn.headers.get("set-cookie");
   assert.match(setCookie, /Secure; HttpOnly; SameSite=Lax/);
   const cookie = setCookie.split(";")[0];
+  const pcStatus = async () => (await fetch(`${base}/api/pc-status`, { headers: { Cookie: cookie } })).json();
+  assert.equal((await pcStatus()).connected, false);
   assert.equal((await fetch(`${base}/api/history`, { headers: { Cookie: cookie } })).status, 200);
   const manifest = await fetch(`${base}/manifest.webmanifest`, { headers: { Cookie: cookie } });
   assert.equal(manifest.status, 200);
@@ -72,6 +87,30 @@ test("cloud authentication and at-most-once PC relay", { timeout: 90000 }, async
   assert.equal((await complete()).status, 200);
   assert.deepEqual(await (await pending).json(), output);
   assert.equal((await complete()).status, 409, "Completed job cannot be replayed");
+  // Exercise the real chat endpoint after old offline replies, without an AI key.
+  fs.mkdirSync(path.join(testDir, "data"), { recursive: true });
+  fs.writeFileSync(path.join(testDir, "data", "conversation.json"), JSON.stringify([
+    { role: "user", content: "Open Chrome" },
+    { role: "assistant", content: "Your PC companion is offline." },
+  ]));
+  assert.equal((await pcStatus()).connected, true);
+  const chat = fetch(`${base}/api/chat`, { method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify({ text: "open chrome", stream: true }) });
+  let appJob;
+  for (let n = 0; n < 60; n++) {
+    appJob = (await (await fetch(`${base}/__ruby_companion/poll`, { headers: bearer })).json()).job;
+    if (appJob) break;
+    await delay(100);
+  }
+  assert.equal(appJob?.name, "open_app", "Chat must request an actual PC action despite old offline history");
+  assert.equal(appJob.input.name, "chrome");
+  assert.equal((await pcStatus()).lastCommand.phase, "running");
+  const result = await fetch(`${base}/__ruby_companion/result`, { method: "POST", headers: { ...bearer, "Content-Type": "application/json" }, body: JSON.stringify({ id: appJob.id, output: { result: { opened: "Google Chrome" }, verified: true } }) });
+  assert.equal(result.status, 200);
+  const chatResponse = await chat;
+  assert.equal(chatResponse.status, 200);
+  const events = (await chatResponse.text()).trim().split("\n").map((line) => JSON.parse(line));
+  assert.equal(events.at(-1).reply, "Opened Google Chrome on your PC.");
+  assert.equal((await pcStatus()).lastCommand.verified, true);
   for (let n = 0; n < 10; n++) await fetch(`${base}/__ruby_login`, { method: "POST", headers: { Origin: origin }, body: new URLSearchParams({ password: "wrong" }) });
   assert.equal((await fetch(`${base}/__ruby_login`, { method: "POST", headers: { Origin: origin }, body: new URLSearchParams({ password }) })).status, 429);
 });

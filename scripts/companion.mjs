@@ -16,7 +16,7 @@ console.log("Ruby PC companion started. Keep the local Ruby server running. Pres
 let unavailable = false, connected = false;
 while (true) {
   try {
-    const response = await fetch(new URL("/__ruby_companion/poll", cloud), { headers, signal: AbortSignal.timeout(10000), redirect: "error" });
+    const response = await fetch(new URL("/__ruby_companion/poll", cloud), { headers, cache: "no-store", signal: AbortSignal.timeout(10000), redirect: "error" });
     if (!response.ok) throw new Error("Cloud connection refused");
     const { job } = await response.json();
     if (!connected || unavailable) {

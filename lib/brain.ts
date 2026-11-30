@@ -297,6 +297,22 @@ export async function think(messages: Msg[], ctx: Ctx = {}, live: Stream = {}): 
   // limit), the next one CONTINUES from the tool results already in it, so no
   // action (an email, a key press) is ever run twice.
   const history = compact(trimHistory(messages.filter((m) => m.role !== "system")));
+  // Explicit app commands must use a fresh tool result, never an old offline reply.
+  const latest = history[history.length - 1];
+  const open = latest?.role === "user" && latest.content?.trim().match(/^(?:please\s+)?(?:open|launch|start)\s+(?:the\s+)?(google chrome|chrome|microsoft edge|edge|firefox|notepad|calculator|calc|paint|mspaint|file explorer|settings)(?:\s+(?:app|browser))?[.!?]*$/i);
+  if (open && !ctx.mission && ctx.channel !== "scheduler") {
+    const input = { name: open[1].toLowerCase() };
+    let output: { result: any; verified: boolean };
+    try { output = await runTool("open_app", input, ctx); }
+    catch { output = { result: { error: "The PC did not confirm the action. Check it before trying again." }, verified: false }; }
+    logAction({ at: new Date().toISOString(), tool: "open_app", input, result: JSON.stringify(output), verified: output.verified });
+    const reply = output.verified ? `Opened ${output.result.opened || input.name} on your PC.` : String(output.result.error || "The PC did not confirm that the app opened.");
+    const mood: Mood = output.verified ? "happy" : "concerned";
+    history.push({ role: "assistant", content: reply });
+    live.onMood?.(mood);
+    live.onText?.(reply);
+    return { reply, mood, messages: history, provider: "pc" };
+  }
   const errors: string[] = [];
   for (const p of providers()) {
     try {
@@ -317,6 +333,7 @@ async function loop(p: Provider, history: Msg[], ctx: Ctx, filter?: () => (t: st
   const local = new Date().toLocaleString("en-GB", { timeZone: tz, dateStyle: "full", timeStyle: "long" });
   const system: Msg = { role: "system", content: `${SYSTEM}
 ${process.env.RUBY_CLOUD === "1" ? "You are running in the cloud. PC and paired-phone tools use the owner's PC companion, which must be online. Uploaded documents, memory and reminders are on the cloud server. Never describe the cloud server's files or hardware as the user's PC. Do not retry a PC action when its completion is unknown." : ""}
+Before reporting that a PC tool is unavailable, call the requested tool in this turn. Previous offline results do not describe the current connection.
 User time zone: ${tz}. Local time now: ${local}. UTC now: ${new Date().toISOString()}.${ctx.image ? " The camera is on." : " The camera is off."}` };
   const mem = memory.relevant([...history].reverse().find((m) => m.role === "user")?.content ?? "");
   if (mem) system.content += `

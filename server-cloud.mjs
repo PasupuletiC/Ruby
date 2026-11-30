@@ -51,6 +51,8 @@ async function read(req, limit = 65536) {
 // At-most-once claims: unacknowledged actions expire and are never replayed.
 const jobs = new Map();
 let lastPoll = 0;
+let lastCommand = null;
+const pcStatus = () => ({ cloud: true, configured: !!companion, connected: !!lastPoll && Date.now() - lastPoll < 15000, lastSeenSeconds: lastPoll ? Math.floor((Date.now() - lastPoll) / 1000) : null, lastCommand });
 const failures = new Map();
 const app = next({ dev: false, dir });
 await app.prepare();
@@ -69,7 +71,10 @@ const server = http.createServer(async (req, res) => {
         if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" });
         const work = JSON.parse(await read(req));
         if (!desktopTools.has(work.name) || typeof work.input !== "object" || !work.input) return send(res, 400, { error: "Invalid tool" });
-        if (!companion || Date.now() - lastPoll > 15000) return send(res, 200, { result: { error: "Your PC companion is offline." }, verified: false });
+        if (!companion || Date.now() - lastPoll > 15000) {
+          lastCommand = { name: work.name, phase: "offline", at: new Date().toISOString() };
+          return send(res, 200, { result: { error: "Your PC companion is offline. Keep its PowerShell window open and check that it says Connected to cloud Ruby." }, verified: false });
+        }
         if (jobs.size >= 8) return send(res, 429, { error: "PC is busy" });
         const id = crypto.randomUUID();
         const timer = setTimeout(() => {
@@ -77,6 +82,7 @@ const server = http.createServer(async (req, res) => {
           if (!res.destroyed) send(res, 200, { result: { error: "PC action timed out; completion is unknown. Do not retry automatically." }, verified: false });
         }, 45000);
         jobs.set(id, { ...work, id, claimed: false, res, timer });
+        lastCommand = { name: work.name, phase: "queued", at: new Date().toISOString() };
         return;
       }
       if (!companion || !same(auth, `Bearer ${companion}`)) return send(res, 401, { error: "Unauthorized" });
@@ -85,6 +91,7 @@ const server = http.createServer(async (req, res) => {
         const job = [...jobs.values()].find((j) => !j.claimed);
         if (!job) return send(res, 200, { job: null });
         job.claimed = true;
+        lastCommand = { name: job.name, phase: "running", at: new Date().toISOString() };
         return send(res, 200, { job: { id: job.id, name: job.name, input: job.input, ctx: job.ctx } });
       }
       if (action === "result" && req.method === "POST") {
@@ -94,6 +101,7 @@ const server = http.createServer(async (req, res) => {
         if (!output || typeof output.verified !== "boolean" || !("result" in output)) return send(res, 400, { error: "Invalid result" });
         clearTimeout(job.timer);
         jobs.delete(id);
+        lastCommand = { name: job.name, phase: "finished", verified: output.verified, at: new Date().toISOString() };
         if (!job.res.destroyed) send(job.res, 200, output);
         return send(res, 200, { ok: true });
       }
@@ -121,6 +129,7 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
     if (!authenticated(req)) return send(res, route.startsWith("/api/") ? 401 : 200, route.startsWith("/api/") ? { error: "Sign in required" } : login(), route.startsWith("/api/") ? "application/json" : "text/html");
+    if (route === "/api/pc-status" && req.method === "GET") return send(res, 200, pcStatus());
     // Neither local-PC privileges nor Next middleware bypass headers are trusted.
     delete req.headers["x-middleware-subrequest"];
     req.headers["x-ruby-client"] = "phone";

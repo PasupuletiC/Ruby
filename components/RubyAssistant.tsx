@@ -93,6 +93,22 @@ export default function RubyAssistant() {
   const [faceEnrolled, setFaceEnrolled] = useState<boolean | null>(null);
   const queue = useRef<SpeakQueue | null>(null);
   const [chatOpen, setChatOpen] = useState(true);
+  const [pcStatus, setPcStatus] = useState<"connected" | "offline" | "setup" | null>(null);
+  useEffect(() => {
+    let disposed = false;
+    const refresh = async () => {
+      if (document.hidden) return;
+      try {
+        const response = await fetch("/api/pc-status", { cache: "no-store" });
+        if (!response.ok) return;
+        const status = await response.json();
+        if (!disposed) setPcStatus(status.cloud ? !status.configured ? "setup" : status.connected ? "connected" : "offline" : null);
+      } catch { if (!disposed) setPcStatus(null); }
+    };
+    refresh();
+    const timer = setInterval(refresh, 5000);
+    return () => { disposed = true; clearInterval(timer); };
+  }, []);
   const linesRef = useRef<HTMLDivElement>(null);
   // keep the newest message in view
   useEffect(() => { const el = linesRef.current; if (el) el.scrollTop = el.scrollHeight; }, [lines, chatOpen]);
@@ -467,6 +483,7 @@ export default function RubyAssistant() {
           <button type="submit">SEND</button>
         </form>
         <div className="ruby-tools">
+          {pcStatus && <span role="status" style={{ fontSize: "0.875rem", color: pcStatus === "connected" ? "#80e7be" : "#c2d8e5", padding: "6px 8px" }}>{pcStatus === "connected" ? "PC CONNECTED" : pcStatus === "setup" ? "PC SETUP NEEDED" : "PC OFFLINE"}</span>}
           <button type="button" onClick={toggleWake} className={wakeOn ? "on" : ""} aria-pressed={wakeOn}>WAKE WORD</button>
           <button type="button" onClick={togglePresence} className={presenceOn ? "on" : ""} aria-pressed={presenceOn} title="Recognise me with the camera">PRESENCE</button>
           {presenceOn && faceEnrolled === false && <button type="button" onClick={enrollFace}>ENROLL FACE</button>}
