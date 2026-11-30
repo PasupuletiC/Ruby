@@ -1,0 +1,9 @@
+data/
+.env.local
+.env*
+!.env.cloud.example
+mcp.json
+*.log
+*.tsbuildinfo
+node_modules/
+.next/

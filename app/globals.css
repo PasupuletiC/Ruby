@@ -1,0 +1,225 @@
+:root {
+  --font-ui: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "Share Tech Mono", ui-monospace, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: #010608;
+  color: #f0ede8;
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* Overview lamp panel: pinned to the top-left, out of document flow. */
+.mira-overview {
+  position: fixed;
+  top: 10px;
+  left: 0;
+  width: 540px;
+  max-width: 92vw;
+  z-index: 30;
+}
+
+/* The invisible button over the ring: tap the orb to change MIRA's state. */
+.mira-tap {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 330px;
+  height: 330px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 20;
+}
+.mira-tap:focus-visible { outline: 2px solid #b3e6ff; outline-offset: 6px; }
+
+.repo-pill {
+  position: fixed;
+  top: 16px;
+  right: clamp(16px, 3vw, 40px);
+  z-index: 40;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(240, 237, 232, 0.7);
+  text-decoration: none;
+  border: 1px solid rgba(134, 215, 255, 0.3);
+  border-radius: 20px;
+  padding: 7px 0;
+  width: 190px;
+  box-sizing: border-box;
+  text-align: center;
+  background: rgba(3, 10, 13, 0.5);
+  backdrop-filter: blur(6px);
+}
+
+.dial-pill {
+  position: fixed;
+  top: 56px;
+  right: clamp(16px, 3vw, 40px);
+  z-index: 40;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #d5f1ff;
+  border: 1px solid rgba(134, 215, 255, 0.55);
+  border-radius: 20px;
+  padding: 7px 0;
+  width: 190px;
+  box-sizing: border-box;
+  text-align: center;
+  background: rgba(49, 180, 246, 0.18);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  box-shadow: 0 0 16px rgba(134, 215, 255, 0.25);
+}
+.dial-pill:hover { background: rgba(49, 180, 246, 0.3); }
+
+/* Small screens: the panel shrinks so it never covers the orb's middle. */
+@media (max-width: 700px) {
+  .mira-overview { width: 100%; }
+  .repo-pill { top: auto; bottom: 16px; right: 16px; width: calc(50% - 22px); letter-spacing: .12em; }
+  .dial-pill { top: auto; bottom: 16px; right: auto; left: 16px; width: calc(50% - 22px); letter-spacing: .12em; }
+  /* The ring (and everything that measures it: core, lines, field) shrinks to fit a phone. */
+  .mira-orb-scale { transform: scale(0.7); transform-origin: center; }
+  .mira-overview { text-shadow: 0 1px 6px #000c; }
+  .mira-status { bottom: 62px !important; }
+}
+@media (max-width: 380px) {
+  .mira-orb-scale { transform: scale(0.62); }
+}
+
+/* ---- Ruby: view toggle + chat bar ---- */
+.ruby-view-pill { top: 16px; }
+.mira-status { bottom: 96px !important; }
+.ruby-chat {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 45;
+  width: min(620px, calc(100% - 32px)); font-family: var(--font-mono);
+}
+.ruby-lines { max-height: 120px; overflow-y: auto; margin-bottom: 8px; font-size: 0.78rem; line-height: 1.45; text-shadow: 0 1px 6px #000; }
+.ruby-lines b { font-weight: 600; letter-spacing: 0.2em; font-size: 0.62rem; margin-right: 6px; }
+.ruby-lines .you { color: rgba(240, 237, 232, 0.6); }
+.ruby-lines .ruby { color: #d5f1ff; }
+.ruby-lines .ruby b { color: #6fcfff; }
+.ruby-chat form { display: flex; gap: 8px; }
+.ruby-chat input {
+  flex: 1; min-width: 0; background: rgba(3, 9, 12, 0.65); color: #f0ede8;
+  border: 1px solid rgba(134, 215, 255, 0.35); border-radius: 20px; padding: 9px 16px;
+  font: inherit; font-size: 0.8rem; backdrop-filter: blur(6px); outline: none;
+}
+.ruby-chat input:focus { border-color: rgba(134, 215, 255, 0.8); }
+.ruby-chat button {
+  font: inherit; font-size: 0.66rem; letter-spacing: 0.24em; color: #d5f1ff; cursor: pointer;
+  background: rgba(49, 180, 246, 0.14); border: 1px solid rgba(134, 215, 255, 0.55);
+  border-radius: 20px; padding: 0 16px; backdrop-filter: blur(6px);
+}
+.ruby-chat button:hover, .ruby-chat button.on { background: rgba(49, 180, 246, 0.35); }
+@media (max-width: 700px) {
+  .ruby-view-pill { top: 16px; bottom: auto; left: auto; right: 16px; width: auto; padding: 7px 14px; }
+  .ruby-chat { bottom: 12px; }
+  .mira-status { bottom: 140px !important; }
+}
+
+/* ---- Ruby figure view: nano blue ---- */
+.ruby-status {
+  position: fixed; top: 22%; right: 22%; z-index: 20; pointer-events: none;
+  font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.24em; color: #39c6ff;
+  text-shadow: 0 0 8px rgba(24, 180, 255, 0.8);
+}
+@media (max-width: 700px) { .ruby-status { top: 30%; right: 16px; } }
+
+/* ---- camera preview + gesture label ---- */
+.ruby-cam {
+  position: fixed; right: 16px; bottom: 120px; z-index: 46; width: 180px; aspect-ratio: 4 / 3;
+  border: 1px solid rgba(80, 190, 255, 0.45); border-radius: 12px; overflow: hidden;
+  box-shadow: 0 0 18px rgba(24, 180, 255, 0.25); background: #000;
+}
+.ruby-cam video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0.85; }
+.ruby-cam-gesture {
+  position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-family: var(--font-mono);
+  font-size: 0.7rem; letter-spacing: 0.12em; color: #bfeaff; text-shadow: 0 0 6px #000;
+}
+@media (max-width: 700px) { .ruby-cam { width: 110px; bottom: 120px; } }
+
+/* ---- tool row under the chat bar ---- */
+.ruby-tools { display: flex; gap: 6px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+.ruby-chat .ruby-tools button { padding: 5px 12px; font-size: 0.58rem; letter-spacing: 0.2em; }
+.ruby-chat form button { padding: 9px 16px; }
+
+/* translator picker, styled like the tool buttons */
+.ruby-chat .ruby-tools select {
+  padding: 5px 8px; font-size: 0.58rem; letter-spacing: 0.16em; font-family: var(--font-mono);
+  color: #cfeeff; background: rgba(4, 16, 31, 0.7); border: 1px solid rgba(80, 190, 255, 0.45); border-radius: 999px;
+}
+.ruby-chat .ruby-tools select.on { background: rgba(49, 180, 246, 0.35); }
+.ruby-chat .ruby-tools select option { background: #04101f; }
+
+/* installed as an app: keep clear of the phone's notch and home bar */
+@media (display-mode: standalone) {
+  .ruby-chat { padding-bottom: env(safe-area-inset-bottom); }
+}
+
+/* ---- chat panel: a glass card, so the conversation never mixes with the HUD behind ---- */
+.ruby-chat {
+  background: linear-gradient(180deg, rgba(4, 14, 28, 0.82), rgba(2, 8, 18, 0.9));
+  border: 1px solid rgba(80, 190, 255, 0.28); border-radius: 18px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(140, 215, 255, 0.08);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  padding: 10px 14px 12px;
+}
+.ruby-chat-head {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+  font-size: 0.56rem; letter-spacing: 0.32em; color: rgba(111, 207, 255, 0.7);
+}
+.ruby-chat .ruby-chat-head button { padding: 3px 10px; font-size: 0.55rem; border-color: rgba(134, 215, 255, 0.3); background: transparent; }
+.ruby-chat.closed .ruby-chat-head { margin-bottom: 8px; }
+.ruby-lines {
+  max-height: min(34vh, 300px); margin-bottom: 10px; padding: 2px 6px 2px 0;
+  text-shadow: none; scroll-behavior: smooth;
+  scrollbar-width: thin; scrollbar-color: rgba(80, 190, 255, 0.35) transparent;
+}
+.ruby-lines::-webkit-scrollbar { width: 6px; }
+.ruby-lines::-webkit-scrollbar-thumb { background: rgba(80, 190, 255, 0.35); border-radius: 3px; }
+.ruby-lines > div { padding: 6px 10px; border-radius: 10px; margin-bottom: 4px; }
+.ruby-lines > .ruby { background: rgba(24, 120, 200, 0.12); border-left: 2px solid rgba(80, 190, 255, 0.5); }
+.ruby-lines > .you { background: rgba(255, 255, 255, 0.04); }
+.ruby-lines[hidden] { display: none; }
+@media (max-width: 700px) {
+  .ruby-chat { padding: 8px 10px 10px; border-radius: 14px; }
+  .ruby-lines { max-height: 30vh; }
+}
+
+/* wide screens: the chat becomes a side panel, so the orb / figure stays fully visible */
+@media (min-width: 1000px) {
+  .ruby-chat {
+    left: auto; right: 20px; bottom: 20px; transform: none;
+    width: min(400px, 32vw);
+  }
+  .ruby-lines { max-height: calc(100vh - 290px); }
+  .mira-status { bottom: 40px !important; }
+}
+/* phones: a little shorter, so more of the orb shows */
+@media (max-width: 700px) {
+  .ruby-lines { max-height: 24vh; }
+}
+
+/* links in the chat: small pill buttons */
+.ruby-link {
+  display: inline-block; margin: 0 2px; padding: 0 8px; border-radius: 10px; font-size: 0.7rem;
+  color: #8fdcff; background: rgba(24, 180, 255, 0.12); border: 1px solid rgba(80, 190, 255, 0.4);
+  text-decoration: none; white-space: nowrap;
+}
+.ruby-link:hover { background: rgba(24, 180, 255, 0.28); color: #fff; }
+
+/* notifications with several lines (e.g. a list of jobs) */
+.ruby-lines > div { white-space: pre-line; }

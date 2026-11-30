@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: ruby-assistant
+    runtime: docker
+    # Free preview: no persistent disk. Add external storage before personal use.
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      # Free services sleep; background reminders are disabled until adapted.
+      - key: RUBY_BACKGROUND
+        value: "off"
+      - key: RUBY_PUBLIC_URL
+        sync: false
+      - key: RUBY_CLOUD_PASSWORD
+        generateValue: true
+      - key: RUBY_COMPANION_TOKEN
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false
+      - key: RUBY_TZ
+        value: Asia/Kolkata
+      - key: TZ
+        value: Asia/Kolkata
+      - key: RUBY_CITY
+        sync: false
