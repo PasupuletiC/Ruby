@@ -4,6 +4,9 @@
   "description": "MIRA's HUD: a violet AI-agent interface with a living field, orbiting light lines and a particle core.",
   "license": "MIT",
   "private": false,
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
